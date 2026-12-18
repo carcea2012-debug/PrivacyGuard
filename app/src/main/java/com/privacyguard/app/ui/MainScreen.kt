@@ -1,10 +1,12 @@
 package com.privacyguard.app.ui
 
 import android.Manifest
+import android.app.Activity
 import android.app.StatusBarManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.drawable.Icon
@@ -43,10 +45,8 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon as MaterialIcon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -72,7 +72,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -80,10 +79,12 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.privacyguard.app.R
+import com.privacyguard.app.data.NormRect
 import com.privacyguard.app.data.OverlaySettings
 import com.privacyguard.app.data.PatternType
 import com.privacyguard.app.data.ProtectionMode
 import com.privacyguard.app.data.SettingsRepository
+import com.privacyguard.app.data.ZoneShape
 import com.privacyguard.app.overlay.OverlayCompat
 import com.privacyguard.app.overlay.OverlayService
 import com.privacyguard.app.overlay.PrivacyOverlayView
@@ -127,6 +128,17 @@ fun MainScreen() {
             startProtection()
         }
         onPauseOrDispose { }
+    }
+
+    val onDrawZone: () -> Unit = {
+        if (!hasOverlayPermission) {
+            showPermissionDialog = true
+        } else if (OverlayService.editZone(context)) {
+            // Trimitem aplicația în fundal, ca zona să fie desenată peste aplicația de dedesubt.
+            context.findActivity()?.moveTaskToBack(true)
+        } else {
+            Toast.makeText(context, R.string.start_failed, Toast.LENGTH_LONG).show()
+        }
     }
 
     val onPowerClick: () -> Unit = {
@@ -191,6 +203,7 @@ fun MainScreen() {
             when (settings.mode) {
                 ProtectionMode.PATTERN -> PatternCard(settings)
                 ProtectionMode.CURTAIN -> CurtainCard(settings)
+                ProtectionMode.SPOTLIGHT -> SpotlightCard(settings, onDrawZone = onDrawZone)
                 ProtectionMode.DIM -> DimCard()
             }
 
@@ -321,19 +334,17 @@ private fun PowerSection(running: Boolean, mode: ProtectionMode, onClick: () -> 
 @Composable
 private fun ModeCard(selected: ProtectionMode, onSelect: (ProtectionMode) -> Unit) {
     SectionCard(title = stringResource(R.string.section_mode)) {
-        val modes = ProtectionMode.entries
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            modes.forEachIndexed { index, mode ->
-                SegmentedButton(
-                    selected = mode == selected,
-                    onClick = { onSelect(mode) },
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = modes.size),
-                    icon = { },
-                ) {
-                    Text(
-                        text = stringResource(mode.shortLabelRes),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+        ProtectionMode.entries.chunked(2).forEach { rowItems ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                rowItems.forEach { mode ->
+                    FilterChip(
+                        selected = mode == selected,
+                        onClick = { onSelect(mode) },
+                        label = { Text(stringResource(mode.labelRes), maxLines = 1) },
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
@@ -440,29 +451,64 @@ private fun CurtainCard(settings: OverlaySettings) {
             },
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.band_handle),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    text = stringResource(R.string.band_handle_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            Switch(
-                checked = settings.showBandHandle,
-                onCheckedChange = { checked ->
-                    SettingsRepository.update { it.copy(showBandHandle = checked) }
-                },
+        SwitchRow(
+            title = stringResource(R.string.band_handle),
+            description = stringResource(R.string.band_handle_desc),
+            checked = settings.showBandHandle,
+            onCheckedChange = { checked ->
+                SettingsRepository.update { it.copy(showBandHandle = checked) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun SpotlightCard(settings: OverlaySettings, onDrawZone: () -> Unit) {
+    SectionCard(title = stringResource(R.string.section_spotlight)) {
+        Text(
+            text = stringResource(R.string.zone_current, stringResource(settings.zoneShape.labelRes)),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+
+        Button(onClick = onDrawZone, modifier = Modifier.fillMaxWidth()) {
+            MaterialIcon(
+                painter = painterResource(R.drawable.ic_edit),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
             )
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.zone_draw_button))
         }
+
+        OutlinedButton(
+            onClick = {
+                SettingsRepository.update {
+                    it.copy(
+                        zoneShape = ZoneShape.RECTANGLE,
+                        zoneRect = NormRect.DEFAULT,
+                        zonePath = emptyList(),
+                    )
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(R.string.zone_reset_button))
+        }
+
+        SwitchRow(
+            title = stringResource(R.string.zone_button_switch),
+            description = stringResource(R.string.zone_button_switch_desc),
+            checked = settings.showZoneButton,
+            onCheckedChange = { checked ->
+                SettingsRepository.update { it.copy(showZoneButton = checked) }
+            },
+        )
+
+        Text(
+            text = stringResource(R.string.zone_tip),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -567,6 +613,30 @@ private fun SectionCard(title: String, content: @Composable ColumnScope.() -> Un
     }
 }
 
+@Composable
+private fun SwitchRow(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
 /**
  * Glisor cu etichetă. În timpul tragerii, setarea se actualizează doar în memorie
  * (filtrul se schimbă live); la eliberare se salvează o singură dată pe disc.
@@ -628,6 +698,15 @@ private fun LabeledSlider(
 // ---------------------------------------------------------------------------
 // Acțiuni de sistem
 // ---------------------------------------------------------------------------
+
+private fun Context.findActivity(): Activity? {
+    var current: Context = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return null
+}
 
 private fun openOverlayPermissionSettings(context: Context) {
     val intent = Intent(

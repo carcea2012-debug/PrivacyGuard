@@ -28,6 +28,10 @@ object SettingsRepository {
     private const val KEY_BAND_CENTER = "band_center"
     private const val KEY_BAND_HEIGHT = "band_height"
     private const val KEY_SHOW_HANDLE = "show_band_handle"
+    private const val KEY_ZONE_SHAPE = "zone_shape"
+    private const val KEY_ZONE_RECT = "zone_rect"
+    private const val KEY_ZONE_PATH = "zone_path"
+    private const val KEY_SHOW_ZONE_BUTTON = "show_zone_button"
 
     private lateinit var prefs: SharedPreferences
     private val state = MutableStateFlow(OverlaySettings())
@@ -63,6 +67,10 @@ object SettingsRepository {
             bandCenter = prefs.getFloat(KEY_BAND_CENTER, defaults.bandCenter),
             bandHeight = prefs.getFloat(KEY_BAND_HEIGHT, defaults.bandHeight),
             showBandHandle = prefs.getBoolean(KEY_SHOW_HANDLE, defaults.showBandHandle),
+            zoneShape = enumOrDefault(prefs.getString(KEY_ZONE_SHAPE, null), defaults.zoneShape),
+            zoneRect = decodeRect(prefs.getString(KEY_ZONE_RECT, null)) ?: defaults.zoneRect,
+            zonePath = decodePoints(prefs.getString(KEY_ZONE_PATH, null)),
+            showZoneButton = prefs.getBoolean(KEY_SHOW_ZONE_BUTTON, defaults.showZoneButton),
         ).sanitized()
     }
 
@@ -78,7 +86,36 @@ object SettingsRepository {
             putFloat(KEY_BAND_CENTER, s.bandCenter)
             putFloat(KEY_BAND_HEIGHT, s.bandHeight)
             putBoolean(KEY_SHOW_HANDLE, s.showBandHandle)
+            putString(KEY_ZONE_SHAPE, s.zoneShape.name)
+            putString(KEY_ZONE_RECT, encodeRect(s.zoneRect))
+            putString(KEY_ZONE_PATH, encodePoints(s.zonePath))
+            putBoolean(KEY_SHOW_ZONE_BUTTON, s.showZoneButton)
         }
+    }
+
+    // Format text simplu, independent de limba sistemului (Float.toString folosește „.”).
+    private fun encodeRect(r: NormRect): String = "${r.left},${r.top},${r.right},${r.bottom}"
+
+    private fun decodeRect(value: String?): NormRect? {
+        val parts = value?.split(',')?.mapNotNull { it.toFloatOrNull() } ?: return null
+        return if (parts.size == 4) NormRect(parts[0], parts[1], parts[2], parts[3]) else null
+    }
+
+    private fun encodePoints(points: List<NormPoint>): String =
+        points.joinToString(";") { "${it.x},${it.y}" }
+
+    private fun decodePoints(value: String?): List<NormPoint> {
+        if (value.isNullOrEmpty()) return emptyList()
+        return value.split(';').mapNotNull { pair ->
+            val xy = pair.split(',')
+            val x = xy.getOrNull(0)?.toFloatOrNull()
+            val y = xy.getOrNull(1)?.toFloatOrNull()
+            if (xy.size == 2 && x != null && y != null) {
+                NormPoint(x.coerceIn(0f, 1f), y.coerceIn(0f, 1f))
+            } else {
+                null
+            }
+        }.take(OverlaySettings.MAX_PATH_POINTS)
     }
 
     private inline fun <reified T : Enum<T>> enumOrDefault(name: String?, default: T): T =

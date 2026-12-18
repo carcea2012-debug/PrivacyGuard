@@ -13,6 +13,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.privacyguard.app.MainActivity
 import com.privacyguard.app.R
+import com.privacyguard.app.TileLaunchActivity
 import com.privacyguard.app.data.ProtectionMode
 
 object NotificationHelper {
@@ -22,6 +23,7 @@ object NotificationHelper {
 
     private const val REQUEST_OPEN = 10
     private const val REQUEST_STOP = 11
+    private const val REQUEST_EDIT_ZONE = 12
 
     fun createChannel(context: Context) {
         val channel = NotificationChannelCompat.Builder(
@@ -53,11 +55,27 @@ object NotificationHelper {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-        return NotificationCompat.Builder(context, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_shield)
             .setContentTitle(context.getString(R.string.notification_title))
             .setContentText(context.getString(R.string.notification_text, context.getString(mode.labelRes)))
             .setContentIntent(openIntent)
+
+        if (mode == ProtectionMode.SPOTLIGHT) {
+            // O activitate (nu un serviciu) închide automat panoul de notificări,
+            // astfel încât editorul apare direct peste aplicația deschisă.
+            val editIntent = PendingIntent.getActivity(
+                context,
+                REQUEST_EDIT_ZONE,
+                Intent(context, TileLaunchActivity::class.java)
+                    .setAction(TileLaunchActivity.ACTION_EDIT_ZONE)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            builder.addAction(R.drawable.ic_edit, context.getString(R.string.action_draw_zone), editIntent)
+        }
+
+        return builder
             .addAction(R.drawable.ic_stop, context.getString(R.string.action_stop), stopIntent)
             .setOngoing(true)
             .setOnlyAlertOnce(true)

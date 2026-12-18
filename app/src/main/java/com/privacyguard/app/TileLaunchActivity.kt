@@ -7,15 +7,22 @@ import com.privacyguard.app.overlay.OverlayCompat
 import com.privacyguard.app.overlay.OverlayService
 
 /**
- * Activitate transparentă, fără interfață, pornită din Quick Settings Tile.
- * Fiind în prim-plan, poate porni serviciul chiar și acolo unde sistemul
- * refuză pornirea lui direct din fundal. Se închide imediat.
+ * Activitate transparentă, fără interfață, pornită din Quick Settings Tile sau din
+ * acțiunea „Desenează zona” a notificării. Fiind în prim-plan, poate porni serviciul
+ * chiar și acolo unde sistemul refuză pornirea lui direct din fundal. Se închide imediat,
+ * iar dedesubt rămâne aplicația pe care o folosea utilizatorul.
  */
 class TileLaunchActivity : Activity() {
 
+    companion object {
+        const val ACTION_EDIT_ZONE = "com.privacyguard.app.action.LAUNCH_EDIT_ZONE"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val started = OverlayCompat.canDrawOverlays(this) && OverlayService.start(this)
+        val editZone = intent?.action == ACTION_EDIT_ZONE
+        val started = OverlayCompat.canDrawOverlays(this) &&
+            if (editZone) OverlayService.editZone(this) else OverlayService.start(this)
         if (!started) {
             startActivity(
                 Intent(this, MainActivity::class.java)

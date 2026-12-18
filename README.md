@@ -6,6 +6,7 @@ Filtru anti-spionaj pentru ecranul Android: un strat desenat peste toate aplica�
 
 - **Grilă / Dungi**: dungi verticale, dungi orizontale, grilă sau plasă de puncte fine, cu grosime și distanță reglabile.
 - **Cortină / Focus**: întunecă partea de sus și de jos a ecranului. Banda vizibilă se mută și se redimensionează din aplicație sau cu mânerul de pe ecran.
+- **Zonă desenată**: desenezi cu degetul, peste orice aplicație, zona care rămâne vizibilă (dreptunghi sau contur liber), iar restul ecranului se întunecă. Editorul se deschide din aplicație, din butonul creion de pe ecran sau din acțiunea „Desenează zona” a notificării.
 - **Întunecare**: strat uniform semi-transparent.
 - Opacitate reglabilă între 0% și 90%.
 - Serviciu în prim-plan cu notificare persistentă și buton **Oprește**.

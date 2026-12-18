@@ -2,6 +2,8 @@ package com.privacyguard.app.data
 
 import androidx.annotation.StringRes
 import com.privacyguard.app.R
+import kotlin.math.max
+import kotlin.math.min
 
 /** Modurile de protecție disponibile. */
 enum class ProtectionMode(
@@ -11,6 +13,7 @@ enum class ProtectionMode(
 ) {
     PATTERN(R.string.mode_pattern, R.string.mode_pattern_short, R.string.mode_pattern_desc),
     CURTAIN(R.string.mode_curtain, R.string.mode_curtain_short, R.string.mode_curtain_desc),
+    SPOTLIGHT(R.string.mode_spotlight, R.string.mode_spotlight_short, R.string.mode_spotlight_desc),
     DIM(R.string.mode_dim, R.string.mode_dim_short, R.string.mode_dim_desc),
 }
 
@@ -22,9 +25,36 @@ enum class PatternType(@StringRes val labelRes: Int) {
     DOTS(R.string.pattern_dots),
 }
 
+/** Forma zonei desenate de utilizator în modul „Zonă desenată”. */
+enum class ZoneShape(@StringRes val labelRes: Int) {
+    RECTANGLE(R.string.zone_shape_rect),
+    FREEHAND(R.string.zone_shape_free),
+}
+
+/** Punct exprimat în fracțiuni din lățimea / înălțimea ecranului (0..1). */
+data class NormPoint(val x: Float, val y: Float)
+
+/** Dreptunghi exprimat în fracțiuni din lățimea / înălțimea ecranului (0..1). */
+data class NormRect(val left: Float, val top: Float, val right: Float, val bottom: Float) {
+
+    fun sanitized(): NormRect {
+        val l = min(left, right).coerceIn(0f, 1f)
+        val r = max(left, right).coerceIn(0f, 1f)
+        val t = min(top, bottom).coerceIn(0f, 1f)
+        val b = max(top, bottom).coerceIn(0f, 1f)
+        if (r - l < MIN_SIZE || b - t < MIN_SIZE) return DEFAULT
+        return if (l == left && r == right && t == top && b == bottom) this else NormRect(l, t, r, b)
+    }
+
+    companion object {
+        const val MIN_SIZE = 0.02f
+        val DEFAULT = NormRect(0.06f, 0.36f, 0.94f, 0.60f)
+    }
+}
+
 /**
- * Toate setările filtrului. Banda din modul Cortină este exprimată în fracțiuni
- * din înălțimea ecranului, astfel încât să rămână corectă și după rotire.
+ * Toate setările filtrului. Banda din modul Cortină și zona desenată sunt
+ * exprimate în fracțiuni din ecran, astfel încât să rămână corecte după rotire.
  */
 data class OverlaySettings(
     val mode: ProtectionMode = ProtectionMode.PATTERN,
@@ -38,6 +68,11 @@ data class OverlaySettings(
     /** Înălțimea benzii vizibile, ca fracțiune din înălțimea ecranului. */
     val bandHeight: Float = 0.25f,
     val showBandHandle: Boolean = true,
+    /** Zona care rămâne vizibilă în modul „Zonă desenată”. */
+    val zoneShape: ZoneShape = ZoneShape.RECTANGLE,
+    val zoneRect: NormRect = NormRect.DEFAULT,
+    val zonePath: List<NormPoint> = emptyList(),
+    val showZoneButton: Boolean = true,
 ) {
 
     val bandTop: Float get() = bandCenter - bandHeight / 2f
@@ -67,6 +102,12 @@ data class OverlaySettings(
             lineSpacingDp = lineSpacingDp.coerceIn(MIN_SPACING_DP, MAX_SPACING_DP),
             bandHeight = height,
             bandCenter = bandCenter.coerceIn(height / 2f, 1f - height / 2f),
+            zoneRect = zoneRect.sanitized(),
+            zoneShape = if (zoneShape == ZoneShape.FREEHAND && zonePath.size < MIN_PATH_POINTS) {
+                ZoneShape.RECTANGLE
+            } else {
+                zoneShape
+            },
         )
     }
 
@@ -78,5 +119,7 @@ data class OverlaySettings(
         const val MAX_SPACING_DP = 24f
         const val MIN_BAND_HEIGHT = 0.08f
         const val MAX_BAND_HEIGHT = 0.8f
+        const val MIN_PATH_POINTS = 3
+        const val MAX_PATH_POINTS = 400
     }
 }

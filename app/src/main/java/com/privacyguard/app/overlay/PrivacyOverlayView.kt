@@ -6,11 +6,15 @@ import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Shader
 import android.view.View
+import com.privacyguard.app.data.NormPoint
+import com.privacyguard.app.data.NormRect
 import com.privacyguard.app.data.OverlaySettings
 import com.privacyguard.app.data.PatternType
 import com.privacyguard.app.data.ProtectionMode
+import com.privacyguard.app.data.ZoneShape
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -46,6 +50,14 @@ class PrivacyOverlayView(context: Context) : View(context) {
 
     private var shaderKey: ShaderKey? = null
 
+    private val zonePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.BLACK
+        style = Paint.Style.FILL
+    }
+    private val zonePath = Path()
+    private var zoneKey: ZoneKey? = null
+    private val zoneCornerRadiusPx = ZoneGeometry.CORNER_RADIUS_DP * density
+
     /** Apelat când View-ul își schimbă dimensiunea (prima afișare, rotire). */
     var onSizeChangedListener: ((width: Int, height: Int) -> Unit)? = null
 
@@ -73,6 +85,11 @@ class PrivacyOverlayView(context: Context) : View(context) {
 
             ProtectionMode.CURTAIN ->
                 old.bandCenter != new.bandCenter || old.bandHeight != new.bandHeight
+
+            ProtectionMode.SPOTLIGHT ->
+                old.zoneShape != new.zoneShape ||
+                    old.zoneRect != new.zoneRect ||
+                    old.zonePath != new.zonePath
 
             ProtectionMode.DIM -> false
         }
@@ -106,8 +123,30 @@ class PrivacyOverlayView(context: Context) : View(context) {
                 if (bottom < h) canvas.drawRect(0f, bottom, w, h, solidPaint)
             }
 
+            ProtectionMode.SPOTLIGHT -> {
+                // Calea are umplere inversă: se colorează tot ce este în afara zonei.
+                ensureZonePath(s)
+                canvas.drawPath(zonePath, zonePaint)
+            }
+
             ProtectionMode.DIM -> canvas.drawColor(Color.BLACK)
         }
+    }
+
+    private fun ensureZonePath(s: OverlaySettings) {
+        val key = ZoneKey(s.zoneShape, s.zoneRect, s.zonePath, width, height)
+        if (key == zoneKey) return
+        ZoneGeometry.buildPath(
+            zonePath,
+            s.zoneShape,
+            s.zoneRect,
+            s.zonePath,
+            width.toFloat(),
+            height.toFloat(),
+            zoneCornerRadiusPx,
+        )
+        zonePath.fillType = Path.FillType.INVERSE_WINDING
+        zoneKey = key
     }
 
     private fun ensureShader(s: OverlaySettings) {
@@ -163,4 +202,12 @@ class PrivacyOverlayView(context: Context) : View(context) {
     private fun dpToPx(dp: Float): Int = max(1, (dp * density).roundToInt())
 
     private data class ShaderKey(val pattern: PatternType, val thicknessPx: Int, val spacingPx: Int)
+
+    private data class ZoneKey(
+        val shape: ZoneShape,
+        val rect: NormRect,
+        val points: List<NormPoint>,
+        val width: Int,
+        val height: Int,
+    )
 }

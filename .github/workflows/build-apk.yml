@@ -37,10 +37,20 @@ jobs:
 
       - name: Build debug APK
         run: |
+          set -o pipefail
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
           mkdir -p dist
           cp app/build/outputs/apk/debug/app-debug.apk dist/PrivacyGuard.apk
+
+      - name: Report build errors
+        if: failure()
+        run: |
+          # Erorile de compilare devin adnotări vizibile în pagina rulării.
+          errors=$(grep -E '^e: ' build.log | head -40 || true)
+          wrong=$(grep -A6 'What went wrong' build.log | head -20 || true)
+          msg=$(printf '%s\n%s' "$errors" "$wrong" | sed -e 's/%/%25/g' | sed -e ':a' -e 'N' -e '$!ba' -e 's/\n/%0A/g')
+          echo "::error title=Build failed::${msg}"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

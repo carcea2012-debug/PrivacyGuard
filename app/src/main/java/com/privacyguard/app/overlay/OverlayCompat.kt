@@ -43,10 +43,18 @@ object OverlayCompat {
      * Parametrii unei ferestre overlay. Fereastra filtrului este netactilă
      * (atingerile trec prin ea); fereastra mânerului benzii este tactilă.
      */
-    fun createLayoutParams(width: Int, height: Int, touchable: Boolean): WindowManager.LayoutParams {
-        var flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+    fun createLayoutParams(
+        width: Int,
+        height: Int,
+        touchable: Boolean,
+        focusable: Boolean = false,
+        title: String = if (touchable) "PrivacyGuard control" else "PrivacyGuard overlay",
+    ): WindowManager.LayoutParams {
+        var flags = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
             WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+        if (!focusable) {
+            flags = flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+        }
         if (!touchable) {
             flags = flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
         }
@@ -67,7 +75,7 @@ object OverlayCompat {
                 layoutInDisplayCutoutMode =
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             }
-            title = if (touchable) "PrivacyGuard handle" else "PrivacyGuard overlay"
+            this.title = title
         }
     }
 }

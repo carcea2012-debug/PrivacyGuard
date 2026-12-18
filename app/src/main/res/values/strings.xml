@@ -30,6 +30,9 @@
     <string name="mode_dim_short">Întunecare</string>
     <string name="mode_pattern_desc">Linii fine desenate peste tot ecranul. Privite din față deranjează puțin, iar din unghi lateral se suprapun și acoperă textul.</string>
     <string name="mode_curtain_desc">Întunecă partea de sus și de jos a ecranului. Rămâne vizibilă doar banda pe care citești, pe care o poți muta și redimensiona.</string>
+    <string name="mode_spotlight">Zonă desenată</string>
+    <string name="mode_spotlight_short">Zonă</string>
+    <string name="mode_spotlight_desc">Desenezi cu degetul zona care rămâne vizibilă, iar restul ecranului se întunecă. Zona poate fi un dreptunghi sau un contur liber.</string>
     <string name="mode_dim_desc">Un strat uniform întunecat care scade contrastul văzut din lateral. Funcționează cel mai bine împreună cu o luminozitate redusă a ecranului.</string>
 
     <!-- Opacitate -->
@@ -56,6 +59,23 @@
     <string name="band_handle">Mâner de ajustare pe ecran</string>
     <string name="band_handle_desc">Trage de mijlocul mânerului ca să muți banda și de capetele lui ca să o redimensionezi.</string>
     <string name="handle_cd">Mâner pentru mutarea și redimensionarea benzii</string>
+
+    <!-- Zonă desenată -->
+    <string name="section_spotlight">Zona vizibilă</string>
+    <string name="zone_current">Forma actuală: %1$s</string>
+    <string name="zone_shape_rect">Dreptunghi</string>
+    <string name="zone_shape_free">Contur liber</string>
+    <string name="zone_draw_button">Desenează zona pe ecran</string>
+    <string name="zone_reset_button">Resetează zona</string>
+    <string name="zone_button_switch">Buton creion pe ecran</string>
+    <string name="zone_button_switch_desc">Un buton mic cu care redesenezi zona peste orice aplicație. Îl muți trăgându-l în sus sau în jos.</string>
+    <string name="zone_tip">Deschide aplicația pe care vrei s-o protejezi, apoi atinge butonul creion sau acțiunea „Desenează zona” din notificare.</string>
+    <string name="zone_button_cd">Redesenează zona vizibilă</string>
+    <string name="editor_hint_rect">Trage cu degetul în diagonală peste zona care trebuie să rămână vizibilă.</string>
+    <string name="editor_hint_free">Încercuiește cu degetul zona care trebuie să rămână vizibilă.</string>
+    <string name="editor_cancel">Anulează</string>
+    <string name="editor_done">Gata</string>
+    <string name="action_draw_zone">Desenează zona</string>
 
     <!-- Întunecare -->
     <string name="section_dim">Întunecare uniformă</string>

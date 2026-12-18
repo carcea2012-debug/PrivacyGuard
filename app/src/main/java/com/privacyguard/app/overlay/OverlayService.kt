@@ -6,6 +6,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.util.Log
 import android.view.Gravity
+import android.view.View
 import android.view.WindowManager
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -29,13 +30,22 @@ import kotlin.math.roundToInt
  * Nu are bucle sau timere: reacționează doar la schimbările de setări (StateFlow)
  * și redesenează View-ul doar când e nevoie.
  */
-class OverlayService : LifecycleService(), BandHandleView.Listener {
+class OverlayService :
+    LifecycleService(),
+    BandHandleView.Listener,
+    ZoneButtonView.Listener,
+    ZoneEditorOverlay.Callbacks {
 
     companion object {
         private const val TAG = "PrivacyGuard"
 
         const val ACTION_START = "com.privacyguard.app.action.START"
         const val ACTION_STOP = "com.privacyguard.app.action.STOP"
+        const val ACTION_EDIT_ZONE = "com.privacyguard.app.action.EDIT_ZONE"
+
+        private const val ZONE_BUTTON_SIZE_DP = 46f
+        private const val ZONE_BUTTON_MARGIN_DP = 12f
+        private const val ZONE_BUTTON_DEFAULT_OFFSET_DP = 160f
 
         private val running = MutableStateFlow(false)
 
@@ -46,9 +56,17 @@ class OverlayService : LifecycleService(), BandHandleView.Listener {
          * Pornește filtrul. Întoarce false dacă lipsește permisiunea de overlay
          * sau dacă sistemul nu permite pornirea serviciului din contextul curent.
          */
-        fun start(context: Context): Boolean {
+        fun start(context: Context): Boolean = send(context, ACTION_START)
+
+        /**
+         * Pornește filtrul (dacă nu rulează) în modul „Zonă desenată” și deschide
+         * editorul de zonă peste aplicația afișată.
+         */
+        fun editZone(context: Context): Boolean = send(context, ACTION_EDIT_ZONE)
+
+        private fun send(context: Context, action: String): Boolean {
             if (!OverlayCompat.canDrawOverlays(context)) return false
-            val intent = Intent(context, OverlayService::class.java).setAction(ACTION_START)
+            val intent = Intent(context, OverlayService::class.java).setAction(action)
             return try {
                 ContextCompat.startForegroundService(context, intent)
                 true
@@ -74,6 +92,13 @@ class OverlayService : LifecycleService(), BandHandleView.Listener {
 
     private var handleView: BandHandleView? = null
     private var handleParams: WindowManager.LayoutParams? = null
+
+    private var zoneButton: ZoneButtonView? = null
+    private var zoneButtonParams: WindowManager.LayoutParams? = null
+    /** Distanța butonului creion față de marginea de jos a ecranului, în px. */
+    private var zoneButtonOffset = -1f
+
+    private var editor: ZoneEditorOverlay? = null
 
     private var settingsJob: Job? = null
     private var lastNotifiedMode: ProtectionMode? = null
@@ -111,6 +136,10 @@ class OverlayService : LifecycleService(), BandHandleView.Listener {
                 return START_NOT_STICKY
             }
             observeSettings()
+        }
+
+        if (intent?.action == ACTION_EDIT_ZONE) {
+            startZoneEditing()
         }
 
         // Dacă sistemul oprește procesul, serviciul este repornit și filtrul revine.
@@ -188,6 +217,7 @@ class OverlayService : LifecycleService(), BandHandleView.Listener {
         }
 
         updateHandle(s)
+        updateZoneButton(s)
 
         if (s.mode != lastNotifiedMode) {
             lastNotifiedMode = s.mode
@@ -288,9 +318,120 @@ class OverlayService : LifecycleService(), BandHandleView.Listener {
         SettingsRepository.persist()
     }
 
+    // ---------- Zona desenată: buton creion și editor ----------
+
+    private fun updateZoneButton(s: OverlaySettings) {
+        val shouldShow = s.mode == ProtectionMode.SPOTLIGHT &&
+            s.showZoneButton &&
+            editor == null &&
+            overlayView != null
+        if (!shouldShow) {
+            removeZoneButton()
+            return
+        }
+        if (zoneButton != null) return
+
+        val density = resources.displayMetrics.density
+        val size = (ZONE_BUTTON_SIZE_DP * density).roundToInt()
+        if (zoneButtonOffset < 0f) zoneButtonOffset = ZONE_BUTTON_DEFAULT_OFFSET_DP * density
+
+        val view = ZoneButtonView(this, this)
+        val params = OverlayCompat.createLayoutParams(size, size, touchable = true).apply {
+            gravity = Gravity.BOTTOM or Gravity.END
+            x = (ZONE_BUTTON_MARGIN_DP * density).roundToInt()
+            y = zoneButtonOffset.roundToInt()
+        }
+        try {
+            windowManager.addView(view, params)
+            zoneButton = view
+            zoneButtonParams = params
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Nu pot adăuga butonul creion", e)
+        }
+    }
+
+    private fun removeZoneButton() {
+        val view = zoneButton ?: return
+        runCatching { windowManager.removeView(view) }
+        zoneButton = null
+        zoneButtonParams = null
+    }
+
+    override fun onZoneButtonClick() {
+        startZoneEditing()
+    }
+
+    override fun onZoneButtonDrag(deltaY: Float) {
+        val view = zoneButton ?: return
+        val params = zoneButtonParams ?: return
+        val screenHeight = overlayView?.height?.takeIf { it > 0 } ?: return
+        // Gravitatea este BOTTOM, deci y crește în sus.
+        zoneButtonOffset = (zoneButtonOffset - deltaY)
+            .coerceIn(0f, (screenHeight - params.height).toFloat().coerceAtLeast(0f))
+        val newY = zoneButtonOffset.roundToInt()
+        if (newY != params.y) {
+            params.y = newY
+            safeUpdateLayout(view, params)
+        }
+    }
+
+    private fun startZoneEditing() {
+        if (editor != null || overlayView == null) return
+        if (SettingsRepository.current.mode != ProtectionMode.SPOTLIGHT) {
+            SettingsRepository.update { it.copy(mode = ProtectionMode.SPOTLIGHT) }
+        }
+
+        val overlay = ZoneEditorOverlay(this, SettingsRepository.current, this)
+        val params = OverlayCompat.createLayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            touchable = true,
+            // Focalizabilă ca butonul Înapoi să poată anula editarea.
+            focusable = true,
+            title = "PrivacyGuard zone editor",
+        )
+        try {
+            windowManager.addView(overlay.root, params)
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Nu pot deschide editorul de zonă", e)
+            return
+        }
+        editor = overlay
+        // Editorul are propriul fundal întunecat; filtrul rămâne ascuns până la final.
+        overlayView?.visibility = View.INVISIBLE
+        removeZoneButton()
+        removeHandle()
+    }
+
+    override fun onEditorDone(result: ZoneEditorView.Result?) {
+        if (result != null) {
+            SettingsRepository.update { s ->
+                s.copy(
+                    mode = ProtectionMode.SPOTLIGHT,
+                    zoneShape = result.shape,
+                    zoneRect = result.rect,
+                    zonePath = result.points,
+                )
+            }
+        }
+        closeEditor()
+    }
+
+    override fun onEditorCancel() {
+        closeEditor()
+    }
+
+    private fun closeEditor() {
+        val current = editor ?: return
+        runCatching { windowManager.removeView(current.root) }
+        editor = null
+        overlayView?.visibility = View.VISIBLE
+        updateZoneButton(SettingsRepository.current)
+    }
+
     // ---------- Utilitare ----------
 
-    private fun safeUpdateLayout(view: android.view.View, params: WindowManager.LayoutParams) {
+    private fun safeUpdateLayout(view: View, params: WindowManager.LayoutParams) {
         if (!view.isAttachedToWindow) return
         runCatching { windowManager.updateViewLayout(view, params) }
             .onFailure { Log.w(TAG, "updateViewLayout a eșuat", it) }
@@ -299,6 +440,9 @@ class OverlayService : LifecycleService(), BandHandleView.Listener {
     override fun onDestroy() {
         settingsJob?.cancel()
         settingsJob = null
+        editor?.let { runCatching { windowManager.removeView(it.root) } }
+        editor = null
+        removeZoneButton()
         removeHandle()
         overlayView?.let { view ->
             view.onSizeChangedListener = null
