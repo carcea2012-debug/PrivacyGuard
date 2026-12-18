@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tema ferestrei; culorile interfeței vin din Material 3 (Compose). -->
+    <style name="Theme.PrivacyGuard" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background_light</item>
+    </style>
+
+    <!-- Activitate invizibilă pentru pornirea din Quick Settings -->
+    <style name="Theme.PrivacyGuard.Trampoline" parent="android:Theme.Translucent.NoTitleBar">
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>

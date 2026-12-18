@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PrivacyGuard</string>
+    <string name="app_subtitle">Filtru anti-spionaj pentru ecran</string>
+
+    <!-- Buton principal -->
+    <string name="power_on">PORNIT</string>
+    <string name="power_off">OPRIT</string>
+    <string name="power_cd">Comutator protecție</string>
+    <string name="state_on">Activat</string>
+    <string name="state_off">Dezactivat</string>
+    <string name="status_on">Protecție activă · %1$s</string>
+    <string name="status_off">Atinge butonul pentru a porni protecția</string>
+    <string name="start_failed">Filtrul nu a putut porni. Încearcă din nou din aplicație.</string>
+
+    <!-- Permisiune overlay -->
+    <string name="permission_title">Permisiune necesară</string>
+    <string name="permission_text">PrivacyGuard are nevoie de permisiunea „Afișare peste alte aplicații” ca să deseneze filtrul peste ecran. Filtrul nu blochează atingerile și nu citește conținutul ecranului.</string>
+    <string name="permission_button">Acordă permisiunea</string>
+    <string name="permission_dialog_confirm">Deschide setările</string>
+    <string name="permission_dialog_dismiss">Mai târziu</string>
+
+    <!-- Moduri -->
+    <string name="section_mode">Mod de protecție</string>
+    <string name="mode_pattern">Grilă / Dungi</string>
+    <string name="mode_curtain">Cortină / Focus</string>
+    <string name="mode_dim">Întunecare</string>
+    <string name="mode_pattern_short">Grilă</string>
+    <string name="mode_curtain_short">Cortină</string>
+    <string name="mode_dim_short">Întunecare</string>
+    <string name="mode_pattern_desc">Linii fine desenate peste tot ecranul. Privite din față deranjează puțin, iar din unghi lateral se suprapun și acoperă textul.</string>
+    <string name="mode_curtain_desc">Întunecă partea de sus și de jos a ecranului. Rămâne vizibilă doar banda pe care citești, pe care o poți muta și redimensiona.</string>
+    <string name="mode_dim_desc">Un strat uniform întunecat care scade contrastul văzut din lateral. Funcționează cel mai bine împreună cu o luminozitate redusă a ecranului.</string>
+
+    <!-- Opacitate -->
+    <string name="section_opacity">Opacitate</string>
+    <string name="percent_value">%1$d%%</string>
+    <string name="opacity_capped_note">Android permite cel mult %1$d%% opacitate pentru straturile prin care trec atingerile, așa că filtrul va folosi %1$d%%.</string>
+
+    <!-- Model grilă -->
+    <string name="section_pattern">Model</string>
+    <string name="pattern_vertical">Verticale</string>
+    <string name="pattern_horizontal">Orizontale</string>
+    <string name="pattern_grid">Grilă</string>
+    <string name="pattern_dots">Puncte</string>
+    <string name="thickness_label">Grosime linii</string>
+    <string name="spacing_label">Distanță între linii</string>
+    <string name="dp_value">%1$d dp</string>
+
+    <!-- Cortină -->
+    <string name="section_curtain">Banda vizibilă</string>
+    <string name="band_position">Poziție bandă</string>
+    <string name="band_height">Înălțime bandă</string>
+    <string name="band_top">Sus</string>
+    <string name="band_bottom">Jos</string>
+    <string name="band_handle">Mâner de ajustare pe ecran</string>
+    <string name="band_handle_desc">Trage de mijlocul mânerului ca să muți banda și de capetele lui ca să o redimensionezi.</string>
+    <string name="handle_cd">Mâner pentru mutarea și redimensionarea benzii</string>
+
+    <!-- Întunecare -->
+    <string name="section_dim">Întunecare uniformă</string>
+    <string name="dim_hint">Reglează intensitatea din glisorul de opacitate de mai sus.</string>
+
+    <!-- Previzualizare -->
+    <string name="section_preview">Previzualizare</string>
+    <string name="preview_line_1">Sold cont: 12.450,00 MDL</string>
+    <string name="preview_line_2">Mesaj nou: Ne vedem mâine la ora 18:00.</string>
+    <string name="preview_line_3">Cod de verificare: 482 913</string>
+    <string name="preview_line_4">Parola Wi-Fi a fost actualizată cu succes.</string>
+    <string name="preview_line_5">Ultima tranzacție: −350,00 MDL · Supermarket</string>
+
+    <!-- Quick Settings Tile -->
+    <string name="tile_label">PrivacyGuard</string>
+    <string name="tile_off">Oprit</string>
+    <string name="section_tile">Buton în Setări rapide</string>
+    <string name="tile_desc">Pornește sau oprește filtrul direct din bara de notificări, fără să deschizi aplicația.</string>
+    <string name="tile_manual">Trage bara de notificări în jos de două ori, atinge creionul (Editează) și mută „PrivacyGuard” printre butoanele active.</string>
+    <string name="tile_add_button">Adaugă butonul acum</string>
+    <string name="tile_added">Butonul a fost adăugat în Setări rapide</string>
+    <string name="tile_already_added">Butonul este deja în Setări rapide</string>
+    <string name="tile_not_added">Butonul nu a fost adăugat</string>
+
+    <!-- Notificare -->
+    <string name="notification_channel_name">Stare filtru</string>
+    <string name="notification_channel_desc">Notificare permanentă cât timp filtrul PrivacyGuard este activ</string>
+    <string name="notification_title">PrivacyGuard este activ</string>
+    <string name="notification_text">Mod: %1$s</string>
+    <string name="action_stop">Oprește</string>
+</resources>
