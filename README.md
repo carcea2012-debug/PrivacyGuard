@@ -37,7 +37,7 @@ APK-ul rezultat este în `app/build/outputs/apk/debug/app-debug.apk`.
 
 1. Creează un repository nou pe GitHub și urcă în el tot conținutul acestui folder, inclusiv folderul `.github`.
 2. Deschide tab-ul **Actions**, alege **Build APK** și apasă **Run workflow**. Compilarea pornește și singură la fiecare push.
-3. După circa 3–5 minute, deschide rularea terminată și descarcă **PrivacyGuard-debug-apk** din secțiunea **Artifacts**.
+3. După circa 3–5 minute, APK-ul apare la **Releases → PrivacyGuard (ultima versiune) → PrivacyGuard.apk**. Același fișier este pus și pe ramura `apk`, precum și în secțiunea **Artifacts** a rulării.
 
 ## Note tehnice
 

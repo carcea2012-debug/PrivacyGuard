@@ -1,11 +1,23 @@
-# Compilează automat APK-ul pe serverele GitHub la fiecare push
+# Compilează automat APK-ul pe serverele GitHub la fiecare push pe main
 # sau manual din tab-ul Actions → "Build APK" → "Run workflow".
-# APK-ul rezultat apare la rularea respectivă, în secțiunea "Artifacts".
+#
+# Rezultatul apare în trei locuri:
+#  - Releases → "PrivacyGuard (ultima versiune)": link direct către PrivacyGuard.apk
+#  - ramura "apk": fișierul PrivacyGuard.apk
+#  - secțiunea "Artifacts" a rulării
 name: Build APK
 
 on:
   push:
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -27,10 +39,34 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/PrivacyGuard.apk
 
-      - name: Upload APK
+      - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: PrivacyGuard-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: dist/PrivacyGuard.apk
           if-no-files-found: error
+
+      - name: Publish release "latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest dist/PrivacyGuard.apk \
+            --title "PrivacyGuard (ultima versiune)" \
+            --notes "APK compilat automat din commit ${GITHUB_SHA::7}. Descarcă PrivacyGuard.apk și instalează-l pe telefon." \
+            --target "$GITHUB_SHA"
+
+      - name: Push APK to branch "apk"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          git init -q
+          git checkout -q -b apk
+          git add PrivacyGuard.apk
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" \
+            commit -qm "APK din commit ${GITHUB_SHA::7}"
+          git push -f -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" apk
